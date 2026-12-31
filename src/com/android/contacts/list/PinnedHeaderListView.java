@@ -32,12 +32,17 @@ import android.widget.TextView;
 
 import com.android.contacts.util.ViewUtil;
 
+import app.cosmic.pages.RowPanes;
+
 /**
  * A ListView that maintains a header pinned at the top of the list. The
  * pinned header can be pushed up and dissolved as needed.
  */
 public class PinnedHeaderListView extends AutoScrollListView
         implements OnScrollListener, OnItemSelectedListener {
+
+    private RowPanes mPanes;
+
 
     /**
      * Adapter interface.  The list adapter must implement this interface.
@@ -487,6 +492,12 @@ public class PinnedHeaderListView extends AutoScrollListView
         }
     }
 
+    /** Draws [panes] behind the rows. */
+    public void setPanes(RowPanes panes) {
+        mPanes = panes;
+        invalidate();
+    }
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         long currentTime = mAnimating ? System.currentTimeMillis() : 0;
@@ -512,6 +523,15 @@ public class PinnedHeaderListView extends AutoScrollListView
 
         if (hasVisibleHeaders) {
             canvas.save();
+        }
+
+        for (int i = 0; i < getChildCount(); i++) {
+            if (getChildAt(i) instanceof ContactListItemView) {
+                ((ContactListItemView) getChildAt(i)).setHeaderCovered(i == 0 && top > 0);
+            }
+        }
+        if (mPanes != null) {
+            mPanes.draw(canvas, getFirstVisiblePosition() > 0, getLastVisiblePosition() < getCount() - 1);
         }
 
         super.dispatchDraw(canvas);

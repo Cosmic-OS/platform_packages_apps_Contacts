@@ -16,13 +16,10 @@
 
 package com.android.contacts.activities;
 
-import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
-import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
 import android.text.Editable;
@@ -34,7 +31,6 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.view.Window;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -46,10 +42,7 @@ import android.widget.TextView;
 
 import com.android.contacts.R;
 import com.android.contacts.activities.ActionBarAdapter.Listener.Action;
-import com.android.contacts.activities.PeopleActivity;
-import com.android.contacts.compat.CompatUtils;
 import com.android.contacts.list.ContactsRequest;
-import com.android.contacts.util.MaterialColorMapUtils;
 
 import java.util.ArrayList;
 
@@ -105,8 +98,6 @@ public class ActionBarAdapter implements OnCloseListener {
 
     private int mSearchHintResId;
 
-    private ValueAnimator mStatusBarAnimator;
-
     public ActionBarAdapter(Activity activity, Listener listener, ActionBar actionBar,
             Toolbar toolbar) {
         this(activity, listener, actionBar, toolbar, R.string.hint_findContacts);
@@ -148,8 +139,6 @@ public class ActionBarAdapter implements OnCloseListener {
                 /* attachToRoot = */ false);
         mSearchContainer.setVisibility(View.VISIBLE);
         mToolbar.addView(mSearchContainer);
-        mSearchContainer.setBackgroundColor(mActivity.getResources().getColor(
-                R.color.searchbox_background_color));
         mSearchView = (EditText) mSearchContainer.findViewById(R.id.search_view);
         mSearchView.setHint(mActivity.getString(mSearchHintResId));
         mSearchView.addTextChangedListener(new SearchTextWatcher());
@@ -371,9 +360,6 @@ public class ActionBarAdapter implements OnCloseListener {
                 = (mSearchContainer.getParent() == null) == mSearchMode;
         final boolean isTabHeightChanging = isSearchModeChanging || isSelectionModeChanging;
 
-        // Update toolbar and status bar color.
-        mToolBarFrame.setBackgroundColor(MaterialColorMapUtils.getToolBarColor(mActivity));
-        updateStatusBarColor(isSelectionModeChanging && !isSearchModeChanging);
 
         // When skipAnimation=true, it is possible that we will switch from search mode
         // to selection mode directly. So we need to remove the undesired container in addition
@@ -492,48 +478,6 @@ public class ActionBarAdapter implements OnCloseListener {
                 (TextView) mSelectionContainer.findViewById(R.id.selection_count_text);
         textView.setVisibility(View.VISIBLE);
         textView.setText(title);
-    }
-
-    private void updateStatusBarColor(boolean shouldAnimate) {
-        if (!CompatUtils.isLollipopCompatible()) {
-            return; // we can't change the status bar color prior to Lollipop
-        }
-
-        if (mSelectionMode) {
-            final int cabStatusBarColor = ContextCompat.getColor(
-                    mActivity, R.color.contextual_selection_bar_status_bar_color);
-            runStatusBarAnimation(/* colorTo */ cabStatusBarColor);
-        } else {
-            if (shouldAnimate) {
-                runStatusBarAnimation(/* colorTo */
-                        MaterialColorMapUtils.getStatusBarColor(mActivity));
-            } else if (mActivity instanceof PeopleActivity) {
-                ((PeopleActivity) mActivity).updateStatusBarBackground();
-            }
-        }
-    }
-
-    private void runStatusBarAnimation(int colorTo) {
-        final Window window = mActivity.getWindow();
-        if (window.getStatusBarColor() != colorTo) {
-            // Cancel running animation.
-            if (mStatusBarAnimator != null && mStatusBarAnimator.isRunning()) {
-                mStatusBarAnimator.cancel();
-            }
-            final int from = window.getStatusBarColor();
-            // Set up mStatusBarAnimator and run animation.
-            mStatusBarAnimator = ValueAnimator.ofObject(new ArgbEvaluator(), from, colorTo);
-            mStatusBarAnimator.addUpdateListener(
-                    new ValueAnimator.AnimatorUpdateListener() {
-                        @Override
-                        public void onAnimationUpdate(ValueAnimator animator) {
-                            window.setStatusBarColor((Integer) animator.getAnimatedValue());
-                        }
-                    });
-            mStatusBarAnimator.setDuration(mActionBarAnimationDuration);
-            mStatusBarAnimator.setStartDelay(0);
-            mStatusBarAnimator.start();
-        }
     }
 
     private void addSearchContainer() {

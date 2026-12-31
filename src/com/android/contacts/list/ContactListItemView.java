@@ -223,7 +223,7 @@ public class ContactListItemView extends ViewGroup
     private boolean mPhotoViewWidthAndHeightAreReady = false;
 
     private int mNameTextViewHeight;
-    private int mNameTextViewTextColor = Color.BLACK;
+    private int mNameTextViewTextColor = getResources().getColor(R.color.primary_text_color);
     private int mPhoneticNameTextViewHeight;
     private int mLabelViewHeight;
     private int mDataViewHeight;
@@ -1037,6 +1037,18 @@ public class ContactListItemView extends ViewGroup
                 getContext().getString(R.string.contactsFavoritesLabel));
         headerImageView.setVisibility(View.VISIBLE);
         addView(headerImageView);
+    }
+
+    /** Hides the letter beside this while the pinned one is in its place. */
+    public void setHeaderCovered(boolean isCovered) {
+        if (mHeaderView != null) {
+            mHeaderView.setAlpha(isCovered ? 0 : 1);
+        }
+    }
+
+    /** Whether a new letter begins here. */
+    public boolean isFirstOfSection() {
+        return mHeaderView != null && mHeaderView.getVisibility() == View.VISIBLE;
     }
 
     public void setIsSectionHeaderEnabled(boolean isSectionHeaderEnabled) {

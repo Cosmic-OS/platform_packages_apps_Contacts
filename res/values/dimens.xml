@@ -118,7 +118,7 @@
     <dimen name="contact_filter_header_min_height">24dip</dimen>
 
     <!-- Margins for ExpandingEntryCardView -->
-    <dimen name="expanding_entry_card_marginStartEnd">8dp</dimen>
+    <dimen name="expanding_entry_card_marginStartEnd">12dp</dimen>
     <dimen name="expanding_entry_card_marginBottom">12dp</dimen>
 
     <!-- Top margin for the communication card, used to add space from header. -->
@@ -186,7 +186,7 @@
 
     <dimen name="contact_browser_list_item_padding_top_or_bottom">7dp</dimen>
 
-    <dimen name="contact_browser_list_item_height">56dp</dimen>
+    <dimen name="contact_browser_list_item_height">64dp</dimen>
 
     <!-- Default activity margins, per the Android Material Design guidelines. -->
     <dimen name="activity_horizontal_margin">16dp</dimen>
@@ -382,4 +382,7 @@
     <!-- Side padding within the navigation drawer -->
     <dimen name="drawer_label_header_end_padding">24dp</dimen>
 
+
+    <!-- The photo on the page of a person -->
+    <dimen name="person_photo_size">148dp</dimen>
 </resources>

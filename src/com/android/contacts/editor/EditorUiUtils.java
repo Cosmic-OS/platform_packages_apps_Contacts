@@ -19,8 +19,6 @@ package com.android.contacts.editor;
 import static android.provider.ContactsContract.CommonDataKinds.GroupMembership;
 import static android.provider.ContactsContract.CommonDataKinds.StructuredName;
 
-import static com.android.contacts.util.MaterialColorMapUtils.getDefaultPrimaryAndSecondaryColors;
-
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -55,7 +53,6 @@ import com.android.contacts.model.account.AccountInfo;
 import com.android.contacts.model.dataitem.DataKind;
 import com.android.contacts.util.ContactPhotoUtils;
 import com.android.contacts.util.MaterialColorMapUtils.MaterialPalette;
-import com.android.contacts.widget.QuickContactImageView;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Maps;
@@ -269,13 +266,6 @@ public class EditorUiUtils {
         // Use the default avatar drawable
         imageView.setImageDrawable(ContactPhotoManager.getDefaultAvatarDrawableForContact(
                 resources, /* hires =*/ false, /* defaultImageRequest =*/ null));
-
-        // Tint it to match the quick contacts
-        if (imageView instanceof QuickContactImageView) {
-            ((QuickContactImageView) imageView).setTint(materialPalette == null
-                    ? getDefaultPrimaryAndSecondaryColors(resources).mPrimaryColor
-                    : materialPalette.mPrimaryColor);
-        }
     }
 
     /**  Returns compressed bitmap bytes from the given Uri, scaled to the thumbnail dimensions. */

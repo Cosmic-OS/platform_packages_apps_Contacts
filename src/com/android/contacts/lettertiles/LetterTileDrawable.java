@@ -34,6 +34,8 @@ import com.android.contacts.R;
 
 import com.google.common.base.Preconditions;
 
+import app.cosmic.pages.PlanetTile;
+
 /**
  * A drawable that encapsulates all the functionality needed to display a letter tile to
  * represent a contact image.
@@ -73,6 +75,8 @@ public class LetterTileDrawable extends Drawable {
     private boolean mIsCircle = false;
 
     private int mColor;
+    /** Tells apart the planets of people with the same color. */
+    private int mPlanet;
     private Character mLetter = null;
 
     public LetterTileDrawable(final Resources res) {
@@ -144,7 +148,7 @@ public class LetterTileDrawable extends Drawable {
         final int minDimension = Math.min(bounds.width(), bounds.height());
 
         if (mIsCircle) {
-            canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2, sPaint);
+            PlanetTile.draw(canvas, bounds.exactCenterX(), bounds.exactCenterY(), minDimension / 2f, mColor, mPlanet);
         } else {
             canvas.drawRect(bounds, sPaint);
         }
@@ -268,6 +272,7 @@ public class LetterTileDrawable extends Drawable {
             mLetter = null;
         }
         mColor = pickColor(identifier);
+        mPlanet = identifier == null ? 0 : identifier.hashCode();
         return this;
     }
 

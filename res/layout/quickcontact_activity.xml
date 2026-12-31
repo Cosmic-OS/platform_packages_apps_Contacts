@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-     Copyright (C) 2011 The Android Open Source Project
+<!-- Copyright (C) 2026 Cosmic-OS
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -14,41 +13,123 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<com.android.contacts.widget.MultiShrinkScroller
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/person"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:id="@+id/multiscroller"
-    android:focusable="true"
-    android:focusableInTouchMode="true"
-    android:descendantFocusability="afterDescendants" >
+    android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/toolbar_parent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?android:attr/actionBarSize"/>
+    </FrameLayout>
+
+    <com.android.contacts.cosmic.PersonPage
+        android:id="@+id/person_page"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:clipToPadding="false"
+        android:fadingEdge="vertical"
+        android:fadingEdgeLength="22dp"
+        android:fillViewport="true"
+        android:requiresFadingEdge="vertical">
 
-        <View
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/quickcontact_starting_empty_height"
-            android:contentDescription="@string/quickcontact_transparent_view_description"
-            android:id="@+id/transparent_view" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:id="@+id/toolbar_parent">
-            <include layout="@layout/quickcontact_header" />
-        </FrameLayout>
+            <com.android.contacts.widget.QuickContactImageView
+                android:id="@+id/photo"
+                android:layout_width="@dimen/person_photo_size"
+                android:layout_height="@dimen/person_photo_size"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"/>
 
-        <include layout="@layout/quickcontact_content" />
+            <TextView
+                android:id="@+id/large_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="28dp"
+                android:layout_marginEnd="28dp"
+                android:layout_marginTop="18dp"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="3"
+                android:textSize="28sp"/>
 
-    </LinearLayout>
+            <TextView
+                android:id="@+id/phonetic_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="28dp"
+                android:layout_marginEnd="28dp"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:textSize="15sp"
+                android:visibility="gone"/>
 
-    <!-- This title's maximum height must be less than the minimum size of its
-         parent ViewGroup because of an oddity in the way View#setScaleY() works. As a result,
-         this title can not be inside @style/quickcontact_header. -->
-    <include layout="@layout/quickcontact_title_and_phoneticname" />
+            <LinearLayout
+                android:id="@+id/person_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginTop="22dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/person_call"
+                    style="@style/PersonAction"
+                    android:drawableTop="@drawable/quantum_ic_phone_vd_theme_24"
+                    android:text="@string/person_call"/>
+                <TextView
+                    android:id="@+id/person_message"
+                    style="@style/PersonAction"
+                    android:drawableTop="@drawable/quantum_ic_message_vd_theme_24"
+                    android:text="@string/person_message"/>
+                <TextView
+                    android:id="@+id/person_video"
+                    style="@style/PersonAction"
+                    android:drawableTop="@drawable/quantum_ic_videocam_vd_theme_24"
+                    android:text="@string/person_video"/>
+                <TextView
+                    android:id="@+id/person_mail"
+                    style="@style/PersonAction"
+                    android:drawableTop="@drawable/quantum_ic_email_vd_theme_24"
+                    android:text="@string/person_mail"/>
+            </LinearLayout>
 
-</com.android.contacts.widget.MultiShrinkScroller>
+            <LinearLayout
+                android:id="@+id/card_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="vertical">
+                <com.android.contacts.quickcontact.ExpandingEntryCardView
+                    android:id="@+id/no_contact_data_card"
+                    style="@style/ExpandingEntryCardStyle"
+                    android:visibility="gone"/>
+                <com.android.contacts.quickcontact.ExpandingEntryCardView
+                    android:id="@+id/communication_card"
+                    style="@style/ExpandingEntryCardStyle"
+                    android:visibility="gone"/>
+                <com.android.contacts.quickcontact.ExpandingEntryCardView
+                    android:id="@+id/about_card"
+                    style="@style/ExpandingEntryCardStyle"
+                    android:visibility="gone"/>
+            </LinearLayout>
+        </LinearLayout>
+    </com.android.contacts.cosmic.PersonPage>
+</LinearLayout>

@@ -18,8 +18,6 @@
 package com.android.contacts.quickcontact;
 
 import android.accounts.Account;
-import android.animation.ArgbEvaluator;
-import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.LoaderManager.LoaderCallbacks;
 import android.app.ProgressDialog;
@@ -37,13 +35,8 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.icu.text.MessageFormat;
 import android.media.RingtoneManager;
@@ -98,7 +91,6 @@ import androidx.core.content.IntentCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.os.BuildCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.palette.graphics.Palette;
 
 import com.android.contacts.CallUtil;
 import com.android.contacts.ClipboardUtils;
@@ -108,7 +100,6 @@ import com.android.contacts.ContactsActivity;
 import com.android.contacts.ContactsUtils;
 import com.android.contacts.DynamicShortcuts;
 import com.android.contacts.MoreContactUtils;
-import com.android.contacts.MoreContactUtils.EdgeToEdgeInsetHandler;
 import com.android.contacts.R;
 import com.android.contacts.ShortcutIntentBuilder;
 import com.android.contacts.ShortcutIntentBuilder.OnShortcutIntentCreatedListener;
@@ -117,8 +108,8 @@ import com.android.contacts.activities.ContactSelectionActivity;
 import com.android.contacts.activities.RequestPermissionsActivity;
 import com.android.contacts.compat.CompatUtils;
 import com.android.contacts.compat.EventCompat;
-import com.android.contacts.compat.MultiWindowCompat;
 import com.android.contacts.compat.PhoneNumberUtilsCompat;
+import com.android.contacts.cosmic.PersonPage;
 import com.android.contacts.detail.ContactDisplayUtils;
 import com.android.contacts.dialog.CallSubjectDialog;
 import com.android.contacts.editor.ContactEditorFragment;
@@ -126,7 +117,6 @@ import com.android.contacts.editor.EditorIntents;
 import com.android.contacts.editor.EditorUiUtils;
 import com.android.contacts.interactions.ContactDeletionInteraction;
 import com.android.contacts.interactions.TouchPointManager;
-import com.android.contacts.lettertiles.LetterTileDrawable;
 import com.android.contacts.list.UiIntentActions;
 import com.android.contacts.logging.Logger;
 import com.android.contacts.logging.QuickContactEvent.ActionType;
@@ -161,16 +151,10 @@ import com.android.contacts.quickcontact.WebAddress.ParseException;
 import com.android.contacts.util.DateUtils;
 import com.android.contacts.util.ImageViewDrawableSetter;
 import com.android.contacts.util.ImplicitIntentsUtil;
-import com.android.contacts.util.MaterialColorMapUtils;
-import com.android.contacts.util.MaterialColorMapUtils.MaterialPalette;
 import com.android.contacts.util.PhoneCapabilityTester;
-import com.android.contacts.util.SchedulingUtils;
 import com.android.contacts.util.SharedPreferenceUtil;
 import com.android.contacts.util.StructuredPostalUtils;
 import com.android.contacts.util.UriUtils;
-import com.android.contacts.util.ViewUtil;
-import com.android.contacts.widget.MultiShrinkScroller;
-import com.android.contacts.widget.MultiShrinkScroller.MultiShrinkScrollerListener;
 import com.android.contacts.widget.QuickContactImageView;
 import com.android.contactsbind.HelpUtils;
 
@@ -215,16 +199,13 @@ public class QuickContactActivity extends ContactsActivity {
 
     private static final String TAG = "QuickContact";
 
-    private static final String KEY_THEME_COLOR = "theme_color";
     private static final String KEY_PREVIOUS_CONTACT_ID = "previous_contact_id";
 
     private static final String KEY_SEND_TO_VOICE_MAIL_STATE = "sendToVoicemailState";
     private static final String KEY_ARE_PHONE_OPTIONS_CHANGEABLE = "arePhoneOptionsChangable";
     private static final String KEY_CUSTOM_RINGTONE = "customRingtone";
 
-    private static final int ANIMATION_STATUS_BAR_COLOR_CHANGE_DURATION = 150;
     private static final int REQUEST_CODE_CONTACT_EDITOR_ACTIVITY = 1;
-    private static final int SCRIM_COLOR = Color.argb(0xC8, 0, 0, 0);
     private static final int REQUEST_CODE_CONTACT_SELECTION_ACTIVITY = 2;
     private static final String MIMETYPE_SMS = "vnd.android-dir/mms-sms";
     private static final int REQUEST_CODE_JOIN = 3;
@@ -280,10 +261,7 @@ public class QuickContactActivity extends ContactsActivity {
     private Uri mLookupUri;
 
     private String[] mExcludeMimes;
-    private int mExtraMode;
     private String mExtraPrioritizedMimeType;
-    private int mStatusBarColor;
-    private boolean mHasAlreadyBeenOpened;
     private boolean mOnlyOnePhoneNumber;
     private boolean mOnlyOneEmail;
     private ProgressDialog mProgressDialog;
@@ -296,7 +274,7 @@ public class QuickContactActivity extends ContactsActivity {
 
     private long mPreviousContactId = 0;
 
-    private MultiShrinkScroller mScroller;
+    private PersonPage mPage;
     private AsyncTask<Void, Void, Cp2DataCardModel> mEntriesAndActionsTask;
 
     /**
@@ -304,18 +282,6 @@ public class QuickContactActivity extends ContactsActivity {
      */
     private Cp2DataCardModel mCachedCp2DataCardModel;
 
-    /**
-     * This scrim's opacity is controlled in two different ways. 1) Before the initial entrance
-     * animation finishes, the opacity is animated by a value animator. This is designed to distract
-     * the user from the length of the initial loading time. 2) After the initial entrance
-     * animation, the opacity is directly related to scroll position.
-     */
-    private ColorDrawable mWindowScrim;
-
-    private boolean mIsEntranceAnimationFinished;
-    private MaterialColorMapUtils mMaterialColorMapUtils;
-    private boolean mIsExitAnimationInProgress;
-    private boolean mHasComputedThemeColor;
 
     /**
      * Used to stop the ExpandingEntry cards from adjusting between an entry click and the intent
@@ -325,8 +291,6 @@ public class QuickContactActivity extends ContactsActivity {
 
     private Contact mContactData;
     private ContactLoader mContactLoader;
-    private PorterDuffColorFilter mColorFilter;
-    private int mColorFilterColor;
 
     private final ImageViewDrawableSetter mPhotoSetter = new ImageViewDrawableSetter();
 
@@ -442,19 +406,13 @@ public class QuickContactActivity extends ContactsActivity {
     final ExpandingEntryCardViewListener mExpandingEntryCardViewListener =
             new ExpandingEntryCardViewListener() {
                 @Override
-                public void onCollapse(int heightDelta) {
-                    mScroller.prepareForShrinkingScrollChild(heightDelta);
-                }
+                public void onCollapse(int heightDelta) {}
 
                 @Override
-                public void onExpand() {
-                    mScroller.setDisableTouchesForSuppressLayout(/* areTouchesDisabled= */ true);
-                }
+                public void onExpand() {}
 
                 @Override
-                public void onExpandDone() {
-                    mScroller.setDisableTouchesForSuppressLayout(/* areTouchesDisabled= */ false);
-                }
+                public void onExpandDone() {}
             };
 
     private interface ContextMenuIds {
@@ -570,41 +528,6 @@ public class QuickContactActivity extends ContactsActivity {
                 throw new IllegalArgumentException("Unknown menu option " + item.getItemId());
         }
     }
-
-    final MultiShrinkScrollerListener mMultiShrinkScrollerListener =
-            new MultiShrinkScrollerListener() {
-                @Override
-                public void onScrolledOffBottom() {
-                    finish();
-                }
-
-                @Override
-                public void onEnterFullscreen() {
-                    updateStatusBarColor();
-                }
-
-                @Override
-                public void onExitFullscreen() {
-                    updateStatusBarColor();
-                }
-
-                @Override
-                public void onStartScrollOffBottom() {
-                    mIsExitAnimationInProgress = true;
-                }
-
-                @Override
-                public void onEntranceAnimationDone() {
-                    mIsEntranceAnimationFinished = true;
-                }
-
-                @Override
-                public void onTransparentViewHeightChange(float ratio) {
-                    if (mIsEntranceAnimationFinished) {
-                        mWindowScrim.setAlpha((int) (0xFF * ratio));
-                    }
-                }
-            };
 
     /**
      * Data items are compared to the same mimetype based off of three qualities: 1. Super primary
@@ -724,10 +647,6 @@ public class QuickContactActivity extends ContactsActivity {
         }
         mContactType = ContactType.UNKNOWN_TYPE;
 
-        if (CompatUtils.isLollipopCompatible()) {
-            getWindow().setStatusBarColor(Color.TRANSPARENT);
-        }
-
         processIntent(getIntent());
 
         // Show QuickContact in front of soft input
@@ -738,9 +657,7 @@ public class QuickContactActivity extends ContactsActivity {
 
         setContentView(R.layout.quickcontact_activity);
 
-        mMaterialColorMapUtils = new MaterialColorMapUtils(getResources());
-
-        mScroller = (MultiShrinkScroller) findViewById(R.id.multiscroller);
+        mPage = findViewById(R.id.person_page);
 
         mContactCard = (ExpandingEntryCardView) findViewById(R.id.communication_card);
         mNoContactDetailsCard = (ExpandingEntryCardView) findViewById(R.id.no_contact_data_card);
@@ -754,97 +671,14 @@ public class QuickContactActivity extends ContactsActivity {
         mAboutCard.setOnCreateContextMenuListener(mEntryContextMenuListener);
 
         mPhotoView = (QuickContactImageView) findViewById(R.id.photo);
-        final View transparentView = findViewById(R.id.transparent_view);
-        if (mScroller != null) {
-            transparentView.setOnClickListener(
-                    new OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            mScroller.scrollOffBottom();
-                        }
-                    });
-        }
-
-        // Allow a shadow to be shown under the toolbar.
-        ViewUtil.addRectangularOutlineProvider(findViewById(R.id.toolbar_parent), getResources());
-
         final Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
-        MoreContactUtils.setupEdgeToEdge(
-                this, new EdgeToEdgeInsetHandler(findViewById(R.id.toolbar_parent)));
+        MoreContactUtils.setupEdgeToEdge(this, null);
         setActionBar(toolbar);
         getActionBar().setTitle(null);
-        // Put a TextView with a known resource id into the ActionBar. This allows us to easily
-        // find the correct TextView location & size later.
-        toolbar.addView(getLayoutInflater().inflate(R.layout.quickcontact_title_placeholder, null));
-
-        mHasAlreadyBeenOpened = savedInstanceState != null;
-        mIsEntranceAnimationFinished = mHasAlreadyBeenOpened;
-        mWindowScrim = new ColorDrawable(SCRIM_COLOR);
-        mWindowScrim.setAlpha(0);
-        getWindow().setBackgroundDrawable(mWindowScrim);
-
-        mScroller.initialize(
-                mMultiShrinkScrollerListener,
-                mExtraMode == MODE_FULLY_EXPANDED,
-                /* maximumHeaderTextSize */ -1,
-                /* shouldUpdateNameViewHeight */ true);
-        // mScroller needs to perform asynchronous measurements after initalize(), therefore
-        // we can't mark this as GONE.
-        mScroller.setVisibility(View.INVISIBLE);
 
         setHeaderNameText(R.string.missing_name);
-
-        SchedulingUtils.doOnPreDraw(
-                mScroller,
-                /* drawNextFrame= */ true,
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!mHasAlreadyBeenOpened) {
-                            // The initial scrim opacity must match the scrim opacity that would be
-                            // achieved by scrolling to the starting position.
-                            final float alphaRatio =
-                                    mExtraMode == MODE_FULLY_EXPANDED
-                                            ? 1
-                                            : mScroller.getStartingTransparentHeightRatio();
-                            final int duration =
-                                    getResources()
-                                            .getInteger(android.R.integer.config_shortAnimTime);
-                            final int desiredAlpha = (int) (0xFF * alphaRatio);
-                            ObjectAnimator o =
-                                    ObjectAnimator.ofInt(mWindowScrim, "alpha", 0, desiredAlpha)
-                                            .setDuration(duration);
-
-                            o.start();
-                        }
-                    }
-                });
-
-        if (savedInstanceState != null) {
-            final int color = savedInstanceState.getInt(KEY_THEME_COLOR, 0);
-            SchedulingUtils.doOnPreDraw(
-                    mScroller,
-                    /* drawNextFrame= */ false,
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            // Need to wait for the pre draw before setting the initial scroll
-                            // value. Prior to pre draw all scroll values are invalid.
-                            if (mHasAlreadyBeenOpened) {
-                                mScroller.setVisibility(View.VISIBLE);
-                                mScroller.setScroll(mScroller.getScrollNeededToBeFullScreen());
-                            }
-                            // Need to wait for pre draw for setting the theme color. Setting the
-                            // header tint before the MultiShrinkScroller has been measured will
-                            // cause incorrect tinting calculations.
-                            if (color != 0) {
-                                setThemeColor(
-                                        mMaterialColorMapUtils.calculatePrimaryAndSecondaryColor(
-                                                color));
-                            }
-                        }
-                    });
-        }
+        // Nothing is shown before it is known who this is.
+        mPage.setVisibility(View.INVISIBLE);
 
         Trace.endSection();
     }
@@ -885,18 +719,12 @@ public class QuickContactActivity extends ContactsActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        mHasAlreadyBeenOpened = true;
-        mIsEntranceAnimationFinished = true;
-        mHasComputedThemeColor = false;
         processIntent(intent);
     }
 
     @Override
     public void onSaveInstanceState(Bundle savedInstanceState) {
         super.onSaveInstanceState(savedInstanceState);
-        if (mColorFilter != null) {
-            savedInstanceState.putInt(KEY_THEME_COLOR, mColorFilterColor);
-        }
         savedInstanceState.putLong(KEY_PREVIOUS_CONTACT_ID, mPreviousContactId);
 
         // Phone specific options
@@ -929,10 +757,6 @@ public class QuickContactActivity extends ContactsActivity {
                             getContentResolver(),
                             ContentUris.withAppendedId(RawContacts.CONTENT_URI, rawContactId));
         }
-        mExtraMode = getIntent().getIntExtra(QuickContact.EXTRA_MODE, QuickContact.MODE_LARGE);
-        if (isMultiWindowOnPhone()) {
-            mExtraMode = QuickContact.MODE_LARGE;
-        }
         mExtraPrioritizedMimeType =
                 getIntent().getStringExtra(QuickContact.EXTRA_PRIORITIZED_MIMETYPE);
         final Uri oldLookupUri = mLookupUri;
@@ -963,35 +787,15 @@ public class QuickContactActivity extends ContactsActivity {
         mContactLoader.forceLoad();
     }
 
-    private void runEntranceAnimation() {
-        if (mHasAlreadyBeenOpened) {
-            return;
-        }
-        mHasAlreadyBeenOpened = true;
-        mScroller.scrollUpForEntranceAnimation(
-                /* scrollToCurrentPosition */ !isMultiWindowOnPhone()
-                        && (mExtraMode != MODE_FULLY_EXPANDED));
-    }
-
-    private boolean isMultiWindowOnPhone() {
-        return MultiWindowCompat.isInMultiWindowMode(this) && PhoneCapabilityTester.isPhone(this);
-    }
-
     /** Assign this string to the view if it is not empty. */
     private void setHeaderNameText(int resId) {
-        if (mScroller != null) {
-            mScroller.setTitle(
-                    getText(resId) == null ? null : getText(resId).toString(),
-                    /* isPhoneNumber= */ false);
-        }
+        mPage.setTitle(getString(resId), /* isPhoneNumber= */ false);
     }
 
     /** Assign this string to the view if it is not empty. */
     private void setHeaderNameText(String value, boolean isPhoneNumber) {
         if (!TextUtils.isEmpty(value)) {
-            if (mScroller != null) {
-                mScroller.setTitle(value, isPhoneNumber);
-            }
+            mPage.setTitle(value, isPhoneNumber);
         }
     }
 
@@ -1044,19 +848,12 @@ public class QuickContactActivity extends ContactsActivity {
 
         mPhotoView.setIsBusiness(mContactData.isDisplayNameFromOrganization());
         mPhotoSetter.setupContactPhoto(data, mPhotoView);
-        extractAndApplyTintFromPhotoViewAsynchronously();
         final String displayName = ContactDisplayUtils.getDisplayName(this, data).toString();
         setHeaderNameText(
                 displayName, mContactData.getDisplayNameSource() == DisplayNameSources.PHONE);
         final String phoneticName = ContactDisplayUtils.getPhoneticName(this, data);
-        if (mScroller != null) {
-            // Show phonetic name only when it doesn't equal the display name.
-            if (!TextUtils.isEmpty(phoneticName) && !phoneticName.equals(displayName)) {
-                mScroller.setPhoneticName(phoneticName);
-            } else {
-                mScroller.setPhoneticNameGone();
-            }
-        }
+        // Show phonetic name only when it doesn't equal the display name.
+        mPage.setPhoneticName(TextUtils.equals(phoneticName, displayName) ? null : phoneticName);
 
         Trace.endSection();
 
@@ -1092,22 +889,46 @@ public class QuickContactActivity extends ContactsActivity {
         final List<DataItem> emailDataItems = dataItemsMap.get(Email.CONTENT_ITEM_TYPE);
         mOnlyOneEmail = emailDataItems != null && emailDataItems.size() == 1;
 
+        bindActions(phoneDataItems, emailDataItems);
         populateContactAndAboutCard(cp2DataCardModel, /* shouldAddPhoneticName */ true);
     }
 
     private void showActivity() {
-        if (mScroller != null) {
-            mScroller.setVisibility(View.VISIBLE);
-            SchedulingUtils.doOnPreDraw(
-                    mScroller,
-                    /* drawNextFrame= */ false,
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            runEntranceAnimation();
-                        }
-                    });
+        if (mPage.getVisibility() == View.VISIBLE) {
+            return;
         }
+        mPage.setVisibility(View.VISIBLE);
+        mPage.setAlpha(0);
+        mPage.animate().alpha(1).setDuration(
+                getResources().getInteger(android.R.integer.config_shortAnimTime));
+    }
+
+    /** What can be done at once: with the number or the address that is used for this person. */
+    private void bindActions(List<DataItem> phones, List<DataItem> mails) {
+        final PersonPage.Starter starter = intent -> {
+            mHasIntentLaunched = true;
+            try {
+                ImplicitIntentsUtil.startActivityInAppIfPossible(this, intent);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this, R.string.missing_app, Toast.LENGTH_SHORT).show();
+            }
+        };
+        final String number = phones == null || phones.isEmpty() ? null
+                : ((PhoneDataItem) phones.get(0)).getNumber();
+        final String mail = mails == null || mails.isEmpty() ? null
+                : ((EmailDataItem) mails.get(0)).getAddress();
+        final boolean isPhone = !TextUtils.isEmpty(number) && PhoneCapabilityTester.isPhone(this);
+        mPage.setAction(R.id.person_call, isPhone ? CallUtil.getCallIntent(number) : null, starter);
+        mPage.setAction(R.id.person_message, TextUtils.isEmpty(number) ? null : new Intent(
+                Intent.ACTION_SENDTO, Uri.fromParts(ContactsUtils.SCHEME_SMSTO, number, null)),
+                starter);
+        mPage.setAction(R.id.person_video, isPhone && (CallUtil.getVideoCallingAvailability(this)
+                & CallUtil.VIDEO_CALLING_ENABLED) != 0
+                ? CallUtil.getVideoCallIntent(number, CALL_ORIGIN_QUICK_CONTACTS_ACTIVITY) : null,
+                starter);
+        mPage.setAction(R.id.person_mail, TextUtils.isEmpty(mail) ? null : new Intent(
+                Intent.ACTION_SENDTO, Uri.fromParts(ContactsUtils.SCHEME_MAILTO, mail, null)),
+                starter);
     }
 
     private List<List<Entry>> buildAboutCardEntries(Map<String, List<DataItem>> dataItemsMap) {
@@ -1165,7 +986,7 @@ public class QuickContactActivity extends ContactsActivity {
                     /* isExpanded= */ mContactCard.isExpanded(),
                     /* isAlwaysExpanded= */ true,
                     mExpandingEntryCardViewListener,
-                    mScroller);
+                    mPage);
             if (mContactCard.getVisibility() == View.GONE && mShouldLog) {
                 Logger.logQuickContactEvent(
                         mReferrer,
@@ -1241,7 +1062,7 @@ public class QuickContactActivity extends ContactsActivity {
                 /* isExpanded= */ true,
                 /* isAlwaysExpanded= */ true,
                 mExpandingEntryCardViewListener,
-                mScroller);
+                mPage);
 
         if (contactCardEntries.size() == 0 && aboutCardEntries.size() == 0) {
             initializeNoContactDetailCard(cp2DataCardModel.areAllRawContactsSimAccounts);
@@ -1346,7 +1167,7 @@ public class QuickContactActivity extends ContactsActivity {
                 /* isExpanded= */ true,
                 /* isAlwaysExpanded= */ true,
                 mExpandingEntryCardViewListener,
-                mScroller);
+                mPage);
         if (mNoContactDetailsCard.getVisibility() == View.GONE && mShouldLog) {
             Logger.logQuickContactEvent(
                     mReferrer,
@@ -2246,114 +2067,6 @@ public class QuickContactActivity extends ContactsActivity {
         return String.valueOf(bestResolve.loadLabel(context.getPackageManager()));
     }
 
-    /**
-     * Asynchronously extract the most vibrant color from the PhotoView. Once extracted, apply this
-     * tint to {@link MultiShrinkScroller}. This operation takes about 20-30ms on a Nexus 5.
-     */
-    private void extractAndApplyTintFromPhotoViewAsynchronously() {
-        if (mScroller == null) {
-            return;
-        }
-        final Drawable imageViewDrawable = mPhotoView.getDrawable();
-        new AsyncTask<Void, Void, MaterialPalette>() {
-            @Override
-            protected MaterialPalette doInBackground(Void... params) {
-
-                if (imageViewDrawable instanceof BitmapDrawable
-                        && mContactData != null
-                        && mContactData.getThumbnailPhotoBinaryData() != null
-                        && mContactData.getThumbnailPhotoBinaryData().length > 0) {
-                    // Perform the color analysis on the thumbnail instead of the full sized
-                    // image, so that our results will be as similar as possible to the Bugle
-                    // app.
-                    final Bitmap bitmap =
-                            BitmapFactory.decodeByteArray(
-                                    mContactData.getThumbnailPhotoBinaryData(),
-                                    0,
-                                    mContactData.getThumbnailPhotoBinaryData().length);
-                    try {
-                        final int primaryColor = colorFromBitmap(bitmap);
-                        if (primaryColor != 0) {
-                            return mMaterialColorMapUtils.calculatePrimaryAndSecondaryColor(
-                                    primaryColor);
-                        }
-                    } finally {
-                        bitmap.recycle();
-                    }
-                }
-                if (imageViewDrawable instanceof LetterTileDrawable) {
-                    final int primaryColor = ((LetterTileDrawable) imageViewDrawable).getColor();
-                    return mMaterialColorMapUtils.calculatePrimaryAndSecondaryColor(primaryColor);
-                }
-                return MaterialColorMapUtils.getDefaultPrimaryAndSecondaryColors(getResources());
-            }
-
-            @Override
-            protected void onPostExecute(MaterialPalette palette) {
-                super.onPostExecute(palette);
-                if (mHasComputedThemeColor) {
-                    // If we had previously computed a theme color from the contact photo,
-                    // then do not update the theme color. Changing the theme color several
-                    // seconds after QC has started, as a result of an updated/upgraded photo,
-                    // is a jarring experience. On the other hand, changing the theme color after
-                    // a rotation or onNewIntent() is perfectly fine.
-                    return;
-                }
-                // Check that the Photo has not changed. If it has changed, the new tint
-                // color needs to be extracted
-                if (imageViewDrawable == mPhotoView.getDrawable()) {
-                    mHasComputedThemeColor = true;
-                    setThemeColor(palette);
-                }
-            }
-        }.execute();
-    }
-
-    private void setThemeColor(MaterialPalette palette) {
-        // If the color is invalid, use the predefined default
-        mColorFilterColor = palette.mPrimaryColor;
-        mScroller.setHeaderTintColor(mColorFilterColor);
-        mStatusBarColor = palette.mSecondaryColor;
-        updateStatusBarColor();
-
-        mColorFilter = new PorterDuffColorFilter(mColorFilterColor, PorterDuff.Mode.SRC_ATOP);
-        mContactCard.setColorAndFilter(mColorFilterColor, mColorFilter);
-        mAboutCard.setColorAndFilter(mColorFilterColor, mColorFilter);
-    }
-
-    private void updateStatusBarColor() {
-        if (mScroller == null || !CompatUtils.isLollipopCompatible()) {
-            return;
-        }
-        final int desiredStatusBarColor;
-        // Only use a custom status bar color if QuickContacts touches the top of the viewport.
-        if (mScroller.getScrollNeededToBeFullScreen() <= 0) {
-            desiredStatusBarColor = mStatusBarColor;
-        } else {
-            desiredStatusBarColor = Color.TRANSPARENT;
-        }
-        // Animate to the new color.
-        final ObjectAnimator animation =
-                ObjectAnimator.ofInt(
-                        getWindow(),
-                        "statusBarColor",
-                        getWindow().getStatusBarColor(),
-                        desiredStatusBarColor);
-        animation.setDuration(ANIMATION_STATUS_BAR_COLOR_CHANGE_DURATION);
-        animation.setEvaluator(new ArgbEvaluator());
-        animation.start();
-    }
-
-    private int colorFromBitmap(Bitmap bitmap) {
-        // Author of Palette recommends using 24 colors when analyzing profile photos.
-        final int NUMBER_OF_PALETTE_COLORS = 24;
-        final Palette palette = Palette.generate(bitmap, NUMBER_OF_PALETTE_COLORS);
-        if (palette != null && palette.getVibrantSwatch() != null) {
-            return palette.getVibrantSwatch().getRgb();
-        }
-        return 0;
-    }
-
     private final LoaderCallbacks<Contact> mLoaderContactCallbacks =
             new LoaderCallbacks<Contact>() {
                 @Override
@@ -2436,21 +2149,7 @@ public class QuickContactActivity extends ContactsActivity {
                 && !SharedPreferenceUtil.getHamburgerPromoTriggerActionHappenedBefore(this)) {
             SharedPreferenceUtil.setHamburgerPromoTriggerActionHappenedBefore(this);
         }
-        if (mScroller != null) {
-            if (!mIsExitAnimationInProgress) {
-                mScroller.scrollOffBottom();
-            }
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    @Override
-    public void finish() {
-        super.finish();
-
-        // override transitions to skip the standard window animations
-        overridePendingTransition(0, 0);
+        super.onBackPressed();
     }
 
     @Override
@@ -2486,9 +2185,7 @@ public class QuickContactActivity extends ContactsActivity {
         return EditorIntents.createEditContactIntent(
                 QuickContactActivity.this,
                 mContactData.getLookupUri(),
-                mHasComputedThemeColor
-                        ? new MaterialPalette(mColorFilterColor, mStatusBarColor)
-                        : null,
+                /* materialPalette= */ null,
                 mContactData.getPhotoId());
     }
 
@@ -2523,7 +2220,7 @@ public class QuickContactActivity extends ContactsActivity {
                         : getResources().getText(R.string.description_action_menu_remove_star);
         // Accessibility actions need to have an associated view. We can't access the MenuItem's
         // underlying view, so put this accessibility action on the root view.
-        mScroller.announceForAccessibility(accessibilityText);
+        mPage.announceForAccessibility(accessibilityText);
     }
 
     private void shareContact() {
@@ -2873,9 +2570,7 @@ public class QuickContactActivity extends ContactsActivity {
                 EditorIntents.createViewLinkedContactsIntent(
                         QuickContactActivity.this,
                         mContactData.getLookupUri(),
-                        mHasComputedThemeColor
-                                ? new MaterialPalette(mColorFilterColor, mStatusBarColor)
-                                : null),
+                        /* materialPalette= */ null),
                 REQUEST_CODE_CONTACT_EDITOR_ACTIVITY);
         return true;
     }

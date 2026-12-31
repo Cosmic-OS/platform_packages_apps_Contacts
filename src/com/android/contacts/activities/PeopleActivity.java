@@ -29,7 +29,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SyncStatusObserver;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -91,7 +90,6 @@ import com.android.contacts.preference.ContactsPreferenceActivity;
 import com.android.contacts.util.AccountFilterUtil;
 import com.android.contacts.util.Constants;
 import com.android.contacts.util.ImplicitIntentsUtil;
-import com.android.contacts.util.MaterialColorMapUtils;
 import com.android.contacts.util.PermissionsUtil;
 import com.android.contacts.util.SharedPreferenceUtil;
 import com.android.contacts.util.SyncUtil;
@@ -286,7 +284,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
             // another fragment in navigation drawer, the current search/selection mode will be
             // overlaid by the action bar of the newly-created fragment.
             stopSearchAndSelection();
-            updateStatusBarBackground();
         }
 
         private void stopSearchAndSelection() {
@@ -316,15 +313,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
         public void onDrawerClosed(View view) {
             super.onDrawerClosed(view);
             invalidateOptionsMenu();
-        }
-
-        @Override
-        public void onDrawerStateChanged(int newState) {
-            super.onDrawerStateChanged(newState);
-            // Set transparent status bar when drawer starts to move.
-            if (newState != DrawerLayout.STATE_IDLE) {
-                updateStatusBarBackground();
-            }
         }
     }
 
@@ -616,10 +604,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
     protected void onResume() {
         super.onResume();
 
-        if (mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
-            updateStatusBarBackground();
-        }
-
         if (mShouldSwitchToAllContacts) {
             switchToAllContacts();
         }
@@ -640,22 +624,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
         mSaveServiceListener = new SaveServiceListener();
         LocalBroadcastManager.getInstance(this).registerReceiver(mSaveServiceListener,
                 new IntentFilter(ContactSaveService.BROADCAST_GROUP_DELETED));
-    }
-
-    public void updateStatusBarBackground() {
-        updateStatusBarBackground(/* color */ -1);
-    }
-
-    public void updateStatusBarBackground(int color) {
-        if (!CompatUtils.isLollipopCompatible()) return;
-        if (color == -1) {
-            mDrawerLayout.setStatusBarBackgroundColor(
-                    MaterialColorMapUtils.getStatusBarColor(this));
-        } else {
-            mDrawerLayout.setStatusBarBackgroundColor(color);
-        }
-        mDrawerLayout.invalidate();
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
     }
 
     @Override
@@ -1012,7 +980,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
                 transaction.remove(unavailableFragment);
             }
             transaction.replace(R.id.contacts_list_container, uiFragment, TAG_ASSISTANT);
-            resetToolBarStatusBarColor();
         }
         transaction.addToBackStack(TAG_SECOND_LEVEL);
         transaction.commit();
@@ -1038,13 +1005,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
         intent.putExtra(AccountFilterActivity.EXTRA_CONTACT_LIST_FILTER, filter);
         AccountFilterUtil.handleAccountFilterResult(
                 mContactListFilterController, AppCompatActivity.RESULT_OK, intent);
-    }
-
-    // Reset toolbar and status bar color to Contacts theme color.
-    private void resetToolBarStatusBarColor() {
-        findViewById(R.id.toolbar_frame).setBackgroundColor(
-                ContextCompat.getColor(this, R.color.primary_color));
-        updateStatusBarBackground(ContextCompat.getColor(this, R.color.primary_color_dark));
     }
 
     protected DefaultContactBrowseListFragment getListFragment() {
@@ -1287,7 +1247,6 @@ public class PeopleActivity extends AppCompatContactsActivity implements
         getFragmentManager().popBackStackImmediate(
                 TAG_SECOND_LEVEL, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         mMembersFragment = null;
-        resetToolBarStatusBarColor();
     }
 
     public void closeDrawer() {

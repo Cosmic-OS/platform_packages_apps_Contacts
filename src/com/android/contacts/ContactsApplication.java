@@ -29,6 +29,7 @@ import android.preference.PreferenceManager;
 import android.provider.ContactsContract.Contacts;
 import android.util.Log;
 
+import com.android.contacts.cosmic.ContactsLook;
 import com.android.contacts.testing.InjectedServices;
 import com.android.contacts.util.Constants;
 import com.android.contactsbind.analytics.AnalyticsUtil;
@@ -118,6 +119,7 @@ public class ContactsApplication extends Application {
         }
 
         AnalyticsUtil.initialize(this);
+        ContactsLook.install(this);
     }
 
     private class DelayedInitializer extends AsyncTask<Void, Void, Void> {

@@ -1555,4 +1555,10 @@
     <!-- The label to display as a section header in the contact list for an SDN directory [CHAR LIMIT=40] -->
     <string name="sdn_contacts_directory_search_label">Carrier service numbers</string>
 
+
+    <!-- Buttons on the page of a person [CHAR LIMIT=12] -->
+    <string name="person_call">Call</string>
+    <string name="person_message">Message</string>
+    <string name="person_video">Video</string>
+    <string name="person_mail">Mail</string>
 </resources>
