@@ -326,7 +326,9 @@
     <style name="ContactsAlertDialogThemeAppCompat" parent="Theme.AppCompat.DayNight.Dialog.MinWidth">
         <item name="android:colorAccent">@color/primary_color</item>
         <item name="colorAccent">@color/primary_color</item>
-        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:windowBackground">@*android:drawable/dialog_background_glass</item>
+        <item name="android:colorBackground">?android:attr/colorBackgroundFloating</item>
+        <item name="android:dialogCornerRadius">28dp</item>
     </style>
 
     <style name="EditKindIconStyle">
