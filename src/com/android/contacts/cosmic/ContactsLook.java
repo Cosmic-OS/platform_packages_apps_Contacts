@@ -19,6 +19,8 @@ package com.android.contacts.cosmic;
 import android.app.Activity;
 import android.app.Application;
 import android.content.res.ColorStateList;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,6 +40,8 @@ import com.android.contacts.activities.PeopleActivity;
 import com.android.contacts.drawer.DrawerFragment;
 import com.android.contacts.list.ContactListItemView;
 import com.android.contacts.list.PinnedHeaderListView;
+import com.android.contacts.preference.ContactsPreferenceActivity;
+import com.android.contacts.quickcontact.ExpandingEntryCardView;
 import com.android.contacts.quickcontact.QuickContactActivity;
 
 import app.cosmic.glass.GlassKind;
@@ -75,7 +79,8 @@ public final class ContactsLook implements PageBook {
         if (activity instanceof PeopleActivity) {
             people(activity, dresser);
         } else {
-            dresser.head(view);
+            // The bar of some pages is beside their content, not in it.
+            dresser.head(activity.getWindow().getDecorView());
             if (activity instanceof QuickContactActivity) {
                 person(activity, dresser);
             }
@@ -104,7 +109,7 @@ public final class ContactsLook implements PageBook {
         if (list instanceof PinnedHeaderListView) {
             rows((PinnedHeaderListView) list, dresser);
         } else if (list != null) {
-            sheet(list, dresser);
+            AppLook.sheet(dresser, list, activity instanceof ContactsPreferenceActivity);
         }
     }
 
@@ -136,7 +141,7 @@ public final class ContactsLook implements PageBook {
         AppLook.wear(dresser, said, () -> said.setTextColor(AppLook.muted(dresser)));
         for (int id : ACTIONS) {
             final TextView action = activity.findViewById(id);
-            AppLook.glass(dresser, action, 24, GlassKind.CHIP);
+            AppLook.glass(dresser, action, 24);
             AppLook.wear(dresser, action, () -> {
                 action.setTextColor(AppLook.cardInk(action));
                 action.setCompoundDrawableTintList(
@@ -144,7 +149,13 @@ public final class ContactsLook implements PageBook {
             });
         }
         for (int id : CARDS) {
-            AppLook.glass(dresser, activity.findViewById(id), 26);
+            final ExpandingEntryCardView card = activity.findViewById(id);
+            AppLook.glass(dresser, card, 26);
+            AppLook.wear(dresser, card, () -> {
+                final int accent = AppLook.cardAccent(dresser, card);
+                card.setColorAndFilter(accent,
+                        new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_ATOP));
+            });
         }
     }
 
@@ -181,19 +192,6 @@ public final class ContactsLook implements PageBook {
                 ink(((ViewGroup) row).getChildAt(i), dresser);
             }
         }
-    }
-
-    /** Any other list is one card. */
-    private static void sheet(AbsListView list, Dresser dresser) {
-        final int side = (int) (EDGE * list.getResources().getDisplayMetrics().density);
-        if (list.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            final ViewGroup.MarginLayoutParams room =
-                    (ViewGroup.MarginLayoutParams) list.getLayoutParams();
-            room.setMargins(side, side / 2, side, side);
-            list.setLayoutParams(room);
-        }
-        list.setClipToOutline(true);
-        AppLook.glass(dresser, list, 26);
     }
 
     /** Everybody whose name begins with the same letter stands on one card. */
