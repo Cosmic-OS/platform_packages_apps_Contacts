@@ -322,6 +322,10 @@ public class DrawerAdapter extends BaseAdapter {
         }
         // Apply setTextAppearance to title only.
         updateSelectedStatus(title, icon, false);
+        if (icon.getScaleType() == ImageView.ScaleType.FIT_CENTER) {
+            // A photo keeps its colours.
+            icon.clearColorFilter();
+        }
         result.setTag(profile.HasProfile() ? profile.getContactId() : -1);
         return result;
     }
@@ -401,7 +405,8 @@ public class DrawerAdapter extends BaseAdapter {
             imageView.setColorFilter(mActivity.getResources().getColor(R.color.primary_color),
                     PorterDuff.Mode.SRC_ATOP);
         } else {
-            imageView.clearColorFilter();
+            // Some of the pictures have a colour of their own.
+            imageView.setColorFilter(textView.getCurrentTextColor(), PorterDuff.Mode.SRC_ATOP);
         }
     }
 

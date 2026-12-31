@@ -140,7 +140,7 @@ public final class ContactsLook implements PageBook {
             AppLook.wear(dresser, action, () -> {
                 action.setTextColor(AppLook.cardInk(action));
                 action.setCompoundDrawableTintList(
-                        ColorStateList.valueOf(AppLook.accent(dresser)));
+                        ColorStateList.valueOf(AppLook.cardAccent(dresser, action)));
             });
         }
         for (int id : CARDS) {

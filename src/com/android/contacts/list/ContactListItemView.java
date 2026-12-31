@@ -1495,6 +1495,7 @@ public class ContactListItemView extends ViewGroup
             mWorkProfileIcon = new ImageView(getContext());
             addView(mWorkProfileIcon);
             mWorkProfileIcon.setImageResource(R.drawable.ic_work_profile);
+            mWorkProfileIcon.setImageTintList(getNameTextView().getTextColors());
             mWorkProfileIcon.setScaleType(ScaleType.CENTER_INSIDE);
             mWorkProfileIcon.setVisibility(View.VISIBLE);
         }
