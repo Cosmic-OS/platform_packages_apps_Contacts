@@ -64,6 +64,9 @@ public final class ContactsLook implements PageBook {
     private static final int[] CARDS = {R.id.no_contact_data_card, R.id.communication_card,
             R.id.about_card};
 
+    private static final int[] EMPTY = {R.id.empty_home_image, R.id.empty_account_image,
+            R.id.empty_group_image, R.id.empty_image};
+
     private ContactsLook() {}
 
     public static void install(Application app) {
@@ -104,6 +107,12 @@ public final class ContactsLook implements PageBook {
             AppLook.wear(dresser, camera, () -> camera.setImageTintList(
                     ColorStateList.valueOf(AppLook.onAccent(dresser))));
             return;
+        }
+        for (int id : EMPTY) {
+            final ImageView picture = view.findViewById(id);
+            if (picture != null) {
+                AppLook.planet(dresser, picture);
+            }
         }
         final AbsListView list = view.findViewById(android.R.id.list);
         if (list instanceof PinnedHeaderListView) {
